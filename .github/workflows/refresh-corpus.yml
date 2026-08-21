@@ -1,0 +1,38 @@
+name: Refresh Corpus
+
+on:
+  schedule:
+    - cron: "0 2 1 * *"   # 1st of every month at 02:00 UTC
+  workflow_dispatch:        # allow manual trigger from GitHub UI
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Need write access to push the updated corpus back
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run full ingestion pipeline
+        run: python -m src.ingestion.run_ingest
+        # Scrapes → cleans → chunks → embeds → upserts into chroma_db/
+        # Exits non-zero if chroma collection ends up empty (fail-closed per 1.7 spec)
+
+      - name: Commit refreshed corpus
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/raw/ data/processed/
+          # Only commit if something actually changed
+          git diff --cached --quiet || git commit -m "chore: automated corpus refresh $(date -u +%Y-%m-%d)"
+          git push

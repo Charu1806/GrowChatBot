@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+
+# ChromaDB binary store — rebuilt at startup from data/processed/chunks.jsonl
+# data/raw/ and data/processed/ ARE committed so GH Actions can push refreshed corpus
+data/chroma_db/
